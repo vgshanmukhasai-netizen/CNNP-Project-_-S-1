@@ -11,6 +11,9 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-PyMongo_4.15.5-47A248?logo=mongodb&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-4.4.7-FF6384?logo=chartdotjs&logoColor=white)
 ![Pytest](https://img.shields.io/badge/pytest-9.2.0-0A9EDC?logo=pytest&logoColor=white)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?logo=vercel&logoColor=white)](https://cn-project-orpin.vercel.app)
+
+**Live Deployment (Global Access):** [cn-project-orpin.vercel.app](https://cn-project-orpin.vercel.app)
 
 </div>
 
@@ -127,6 +130,9 @@ flowchart LR
 ---
 
 ## Getting Started
+
+> [!TIP]
+> **Try it globally without local setup:** Open the deployed version at **[cn-project-orpin.vercel.app](https://cn-project-orpin.vercel.app)**.
 
 ### Prerequisites
 
