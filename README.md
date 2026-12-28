@@ -1,9 +1,51 @@
+<div align="center">
+
 # NetMonitor — Network Observability Dashboard
 
-**Design and Development of a Network Observability Dashboard for Real-Time Performance Monitoring**  
-*Computer Networks and Network Programming (CNNP) — Project No. 154 · B.Tech CSE · A.Y. 2026–27*
+**Design and Development of a Network Observability Dashboard for Real-Time Performance Monitoring**
 
-NetMonitor is a centralized, web-based network observability dashboard built with **Python (Flask)**, **MongoDB**, and **Chart.js**. Instead of relying on disconnected, one-off command-line checks, NetMonitor measures, persists, scores, alerts on, and visualizes **latency**, **packet loss**, **throughput**, and **host availability** from a single browser interface.
+*Computer Networks and Network Programming (CNNP) · Project No. 154 · B.Tech CSE · A.Y. 2026–27*
+
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1.2-000000?logo=flask&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-PyMongo_4.15.5-47A248?logo=mongodb&logoColor=white)
+![Chart.js](https://img.shields.io/badge/Chart.js-4.4.7-FF6384?logo=chartdotjs&logoColor=white)
+![Pytest](https://img.shields.io/badge/pytest-9.2.0-0A9EDC?logo=pytest&logoColor=white)
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Repository Layout](#repository-layout)
+- [System Architecture](#system-architecture)
+- [Key Features](#key-features)
+- [Health Scoring & Alert Thresholds](#health-scoring--alert-thresholds)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [REST API Reference](#rest-api-reference)
+- [Project Structure](#project-structure)
+- [Testing](#testing)
+- [Platform Notes & Roadmap](#platform-notes--roadmap)
+- [Team & Guidance](#team--guidance)
+
+---
+
+## Overview
+
+**NetMonitor** is a centralized, web-based network observability dashboard built with **Flask**, **MongoDB**, and **Chart.js**. It measures, persists, scores, alerts on, and visualizes **latency**, **packet loss**, **throughput**, and **host availability** from a single browser interface.
+
+### Why NetMonitor?
+
+| Aspect | Traditional CLI Tools (`ping`, `tracert`, `iperf3`) | NetMonitor Dashboard |
+| --- | --- | --- |
+| **Visibility** | Disconnected terminal outputs | Unified real-time browser dashboard |
+| **History** | Transient; lost when the terminal closes | Persisted in MongoDB (`15m`, `1h`, `24h`, `7d` views) |
+| **Health Assessment** | Manual interpretation of raw numbers | Transparent `0–100` weighted health score & status bands |
+| **Alerting** | None | Automated cooldown-deduplicated alerts + browser notifications |
+| **Multi-Host Tracking** | One command per target | Manage, search, and filter multiple targets in one table |
 
 ---
 
@@ -18,59 +60,57 @@ NetMonitor is a centralized, web-based network observability dashboard built wit
 
 ---
 
-## Team & Guidance
+## System Architecture
 
-| Name | Roll Number | Role |
-| --- | --- | --- |
-| V G Shanmukhasai | `2520030341` | Team Member |
-| G Sushma Sree | `2520030098` | Team Member |
-| Siri Manasa | `2520030563` | Team Member |
-
-**Project Guide:** Dr. CH Anuradha, Assistant Professor, Department of Computer Science & Engineering
-
----
-
-## Problem Statement & Solution
-
-Command-line utilities such as `ping`, `tracert`/`traceroute`, and `iperf3` provide only transient terminal output with no history, visualization, or unified alerting. NetMonitor solves this by:
-
-- Running real network measurements (ICMP ping, TCP loopback socket transfer, or optional `iperf3`) via a Flask REST backend.
-- Storing time-series metrics, availability records, health scores, and alerts in **MongoDB** with indexed collections.
-- Presenting live charts, a weighted 0–100 network health gauge, device status summaries, historical trends (`15m`, `1h`, `24h`, `7d`), and configurable browser-side alerting in a single responsive dashboard.
+```mermaid
+flowchart LR
+    UI["Web Dashboard (HTML/CSS/JS + Chart.js)"] <-->|"REST JSON / Fetch"| API["Flask REST API (routes/)"]
+    API --> Probes["Monitoring Probes (ping.exe, TCP Socket / iperf3, Health Scorer)"]
+    API --> Alerts["Alert Engine (10-min cooldown)"]
+    API <--> DB[("MongoDB (network_observability · 7 collections)")]
+    Alerts --> DB
+```
 
 ---
 
 ## Key Features
 
-- **Real-Time Latency Monitoring (`monitoring/latency.py`)**  
-  Validates IP addresses and safe DNS hostnames, executes Windows `ping.exe`, parses individual ICMP reply timings, and computes average, minimum, and maximum RTT (ms).
-- **Packet Loss Monitoring & Classification (`monitoring/packet_loss.py`)**  
-  Calculates packet loss percentage from actual sent/received counts and classifies health using customizable thresholds (defaults: **0–1% Good**, **>1–3% Warning**, **>3% Critical**).
-- **On-Demand Throughput Testing (`monitoring/throughput.py`)**  
-  Supports a zero-dependency **local TCP loopback socket test** (`local_socket_loopback`) and optional **`iperf3` client mode** against a user-specified server. Tests run on demand so background monitoring does not continuously consume bandwidth.
-- **Weighted Network Health Score (`monitoring/network_health.py`)**  
-  Computes a transparent **0–100** score with explanatory reasons across four weighted dimensions:
-  - **Packet Loss:** 30%
-  - **Latency:** 25%
-  - **Availability:** 25%
-  - **Throughput:** 20%
-  - Mapped to status bands: **Excellent** (≥ 90), **Good** (≥ 75), **Moderate** (≥ 50), **Poor** (≥ 25), **Critical** (< 25).
-- **Device / Host Management (`routes/hosts.py`)**  
-  Full CRUD API to register and remove targets. On startup, the database is pre-seeded with `Google DNS (8.8.8.8)`, `Cloudflare DNS (1.1.1.1)`, `Google (google.com)`, and `Cloudflare (cloudflare.com)`. The UI includes live search and status cycling (`all`, `warning`, `offline`).
-- **Persistent MongoDB Storage (`database/db.py`)**  
-  Uses 7 indexed collections: `hosts`, `latency_records`, `packet_loss_records`, `throughput_records`, `availability_records`, `alerts`, and `network_health_records`. *(Note: `database/schema.sql` retains the initial SQLite relational schema reference from earlier project design.)*
-- **State-Based Alerting with Cooldown (`services/alert_service.py`)**  
-  Automatically records alerts in MongoDB with a **10-minute cooldown** to avoid alert spam for:
-  - Average latency > 150 ms (`Warning`)
-  - Host unreachable / 0 replies (`Critical`)
-  - Packet loss > 1% (`Warning`) or > 3% (`Critical`)
-  - Throughput < 25 Mbps (`Warning`)
-  - Overall network health `Critical` (`Critical`)
-  - Optional browser desktop notifications via the Web Notifications API.
-- **Interactive Web Dashboard (`templates/index.html`, `static/js/dashboard.js`, `static/css/style.css`)**  
-  - Live **Chart.js 4.4.7** line charts for latency, packet loss, and throughput, plus a doughnut gauge for the Network Health score.
-  - Historical range selector: `15m`, `1h`, `24h`, and `7d`.
-  - **Dark / Light** theme toggle and browser-persisted settings (`localStorage`) for refresh interval (`15s`, `30s`, `60s`) and custom warning/critical thresholds.
+| Capability | Module | Description |
+| --- | --- | --- |
+| **Latency Monitoring** | `monitoring/latency.py` | Validates IP/hostname inputs, runs Windows `ping.exe`, parses individual ICMP reply timings, and reports avg/min/max RTT (ms). |
+| **Packet Loss Classification** | `monitoring/packet_loss.py` | Computes packet loss % from actual sent/received counts and classifies hosts as **Good**, **Warning**, or **Critical**. |
+| **Throughput Testing** | `monitoring/throughput.py` | On-demand **local TCP loopback** test (zero external traffic) plus optional **`iperf3` client mode** against a configured server. |
+| **Network Health Score** | `monitoring/network_health.py` | Weighted `0–100` score across latency, packet loss, throughput, and availability with human-readable status explanations. |
+| **Host Management (CRUD)** | `routes/hosts.py` | Register and remove monitored targets; pre-seeded with `8.8.8.8`, `1.1.1.1`, `google.com`, and `cloudflare.com`. |
+| **Persistent Storage** | `database/db.py` | Stores metrics across 7 indexed MongoDB collections: `hosts`, `latency_records`, `packet_loss_records`, `throughput_records`, `availability_records`, `alerts`, and `network_health_records`. |
+| **State-Based Alerting** | `services/alert_service.py` | Records alerts in MongoDB with a 10-minute cooldown to prevent alert fatigue, with optional Web Notifications API support. |
+| **Live Dashboard UI** | `templates/index.html`, `static/js/dashboard.js` | Chart.js live line charts, health doughnut gauge, dark/light theme toggle, search & status filter (`all`/`warning`/`offline`), and `localStorage`-persisted settings (`15s`/`30s`/`60s` refresh). |
+
+---
+
+## Health Scoring & Alert Thresholds
+
+### Weighted Health Score (`0–100`)
+
+| Metric | Weight | Normal / Target Notes |
+| --- | --- | --- |
+| **Packet Loss** | **30%** | `0%` = full score; degrades linearly up to `20%` loss |
+| **Latency** | **25%** | `≤ 50 ms` = full score; degrades linearly up to `300 ms` |
+| **Availability** | **25%** | Linear proportion of online monitored hosts (`0–100%`) |
+| **Throughput** | **20%** | `≥ 100 Mbps` = full score; scales linearly from `0–100 Mbps` |
+
+**Score Bands:** `90–100` **Excellent** · `75–89` **Good** · `50–74` **Moderate** · `25–49` **Poor** · `0–24` **Critical**
+
+### Automated Alert Rules (10-minute cooldown)
+
+| Alert Type | Trigger Condition | Severity |
+| --- | --- | --- |
+| **Latency** | Average RTT `> 150 ms` | `Warning` |
+| **Availability** | `0` ICMP replies received (host unreachable) | `Critical` |
+| **Packet Loss** | Loss `> 1%` (default warning threshold) | `Warning` |
+| **Packet Loss** | Loss `> 3%` (default critical threshold) | `Critical` |
+| **Throughput** | Upload throughput `< 25 Mbps` | `Warning` |
+| **Network Health** | Overall health status is `Critical` (`< 25`) | `Critical` |
 
 ---
 
@@ -78,15 +118,117 @@ Command-line utilities such as `ping`, `tracert`/`traceroute`, and `iperf3` prov
 
 | Layer | Technologies |
 | --- | --- |
-| Backend | Python 3, Flask `3.1.2` |
-| Database | MongoDB with PyMongo `4.15.5` (`network_observability`) |
-| Frontend | HTML5, CSS3, Vanilla JavaScript, Chart.js `4.4.7` (CDN) |
-| Network Probes | Windows `ping.exe` (ICMP), Python TCP `socket` loopback, optional `iperf3.exe` |
-| Testing | `pytest 9.2.0` |
+| **Backend** | Python 3, Flask `3.1.2` |
+| **Database** | MongoDB, PyMongo `4.15.5` (`network_observability`) |
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript, Chart.js `4.4.7` (CDN) |
+| **Network Probes** | Windows `ping.exe` (ICMP), Python TCP `socket` loopback, optional `iperf3.exe` |
+| **Testing** | `pytest 9.2.0` |
 
 ---
 
-## Project Structure (`project folder/`)
+## Getting Started
+
+### Prerequisites
+
+1. **Python 3** (tested on Python 3.14, Windows 10/11)
+2. **MongoDB** running locally at `mongodb://127.0.0.1:27017` (or a MongoDB Atlas URI)
+3. *(Optional)* **`iperf3.exe`** in `PATH` for `iperf3` throughput tests
+
+### Installation & Run (Windows PowerShell)
+
+```powershell
+# 1. Navigate into the application folder
+cd "project folder"
+
+# 2. Create and activate a virtual environment
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+
+# 3. Install dependencies
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+# 4. Start the Flask development server
+python app.py
+```
+
+Open **<http://127.0.0.1:5000>** in your browser.
+
+### Connecting to MongoDB Atlas or a Custom Server
+
+```powershell
+cd "project folder"
+$env:MONGO_URI = "mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/"
+$env:MONGO_DATABASE = "network_observability"
+python app.py
+```
+
+### Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `FLASK_HOST` | `127.0.0.1` | Host interface Flask binds to |
+| `FLASK_PORT` | `5000` | Server port |
+| `FLASK_DEBUG` | `1` | Flask debug mode (`1` = on, `0` = off) |
+| `SECRET_KEY` | `development-only-secret` | Flask secret key |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017` | MongoDB connection string |
+| `MONGO_DATABASE` | `network_observability` | Target MongoDB database name |
+| `PACKET_LOSS_WARNING_PERCENT` | `1` | Default packet-loss warning threshold (%) |
+| `PACKET_LOSS_CRITICAL_PERCENT` | `3` | Default packet-loss critical threshold (%) |
+
+---
+
+## REST API Reference
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/` | Render the NetMonitor web dashboard UI |
+| `GET` | `/api/health` | Service health and MongoDB connectivity (`ok` / `degraded`) |
+| `GET` | `/api/dashboard` | Aggregate host counts, availability %, and latest metrics |
+| `GET` | `/api/hosts` | List all registered monitored hosts |
+| `POST` | `/api/hosts` | Register a host (`{"name": "...", "address": "..."}`) |
+| `DELETE` | `/api/hosts/<host_id>` | Remove a monitored host by MongoDB ID |
+| `GET` | `/api/metrics/latency` | Run ICMP latency check (`?host=<host>&count=4&timeout_ms=1000`) |
+| `GET` | `/api/metrics/packet-loss` | Run packet-loss check (`?host=<host>&count=4&timeout_ms=1000&warning_threshold=1&critical_threshold=3`) |
+| `POST` | `/api/throughput/test` | Run on-demand throughput test (`local` or `iperf3`) |
+| `GET` | `/api/availability` | Fetch the latest 100 host availability records |
+| `GET` | `/api/metrics/history` | Fetch time-series records (`?range=15m\|1h\|24h\|7d`) |
+| `GET` | `/api/network-health` | Compute and persist the weighted `0–100` network health score |
+| `GET` | `/api/alerts` | Fetch the latest 100 recorded alerts |
+| `GET` | `/api/reports/status` | Placeholder status endpoint (CSV export planned) |
+
+<details>
+<summary><b>Sample <code>curl.exe</code> commands</b></summary>
+
+```powershell
+# Health check
+curl.exe http://127.0.0.1:5000/api/health
+
+# Latency test
+curl.exe "http://127.0.0.1:5000/api/metrics/latency?host=8.8.8.8&count=4&timeout_ms=1000"
+
+# Packet-loss test
+curl.exe "http://127.0.0.1:5000/api/metrics/packet-loss?host=8.8.8.8&count=4&timeout_ms=1000"
+
+# Local TCP loopback throughput test
+curl.exe -X POST http://127.0.0.1:5000/api/throughput/test -H "Content-Type: application/json" -d "{\"mode\":\"local\",\"duration_seconds\":1}"
+
+# iPerf3 throughput test (requires iperf3.exe in PATH and a running server)
+curl.exe -X POST http://127.0.0.1:5000/api/throughput/test -H "Content-Type: application/json" -d "{\"mode\":\"iperf3\",\"server\":\"127.0.0.1\",\"duration_seconds\":5}"
+
+# Historical metrics & network health
+curl.exe "http://127.0.0.1:5000/api/metrics/history?range=1h"
+curl.exe http://127.0.0.1:5000/api/network-health
+```
+
+</details>
+
+---
+
+## Project Structure
+
+<details>
+<summary><b>View full directory tree</b></summary>
 
 ```text
 project folder/
@@ -102,12 +244,12 @@ project folder/
 │   └── .gitkeep               # Local runtime data directory placeholder
 ├── monitoring/
 │   ├── __init__.py
-│   ├── availability.py        # Placeholder module for future host availability extensions
+│   ├── availability.py        # Placeholder for future host availability extensions
 │   ├── latency.py             # Host validation & Windows ping.exe RTT parser
 │   ├── network_health.py      # Weighted 0-100 health score calculation
 │   ├── packet_loss.py         # Packet-loss calculation & threshold classification
 │   ├── throughput.py          # On-demand TCP loopback & optional iperf3 tests
-│   └── traceroute.py          # Placeholder module for future traceroute support
+│   └── traceroute.py          # Placeholder for future traceroute support
 ├── routes/
 │   ├── __init__.py
 │   ├── alerts.py              # GET /api/alerts
@@ -136,103 +278,7 @@ project folder/
     └── test_packet_loss.py    # Packet-loss calculation & threshold unit tests
 ```
 
----
-
-## Quick Start (Windows PowerShell)
-
-### Prerequisites
-
-- **Python 3** (tested on Python 3.14 on Windows 10/11)
-- **MongoDB** running locally on `mongodb://127.0.0.1:27017` or a MongoDB Atlas connection URI
-- **Optional:** `iperf3.exe` in `PATH` if you want to run `iperf3` throughput tests
-
-### Installation & Run
-
-```powershell
-# 1. Navigate into the application directory
-cd "project folder"
-
-# 2. Create and activate a virtual environment
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-
-# 3. Install dependencies
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-
-# 4. Start the Flask development server (uses default local MongoDB URI)
-python app.py
-```
-
-Open **<http://127.0.0.1:5000>** in your browser.
-
-### Connecting to a Custom MongoDB Instance or Atlas
-
-```powershell
-cd "project folder"
-$env:MONGO_URI = "mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/"
-$env:MONGO_DATABASE = "network_observability"
-python app.py
-```
-
----
-
-## Configuration (Environment Variables)
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `FLASK_HOST` | `127.0.0.1` | Interface the Flask server binds to |
-| `FLASK_PORT` | `5000` | Port for the Flask server |
-| `FLASK_DEBUG` | `1` | Enable Flask debug mode (`1` = on, `0` = off) |
-| `SECRET_KEY` | `development-only-secret` | Flask secret key |
-| `MONGO_URI` | `mongodb://127.0.0.1:27017` | MongoDB connection string |
-| `MONGO_DATABASE` | `network_observability` | Target MongoDB database name |
-| `PACKET_LOSS_WARNING_PERCENT` | `1` | Default packet-loss warning threshold (%) |
-| `PACKET_LOSS_CRITICAL_PERCENT` | `3` | Default packet-loss critical threshold (%) |
-
----
-
-## REST API Reference
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/` | Render the NetMonitor web dashboard UI |
-| `GET` | `/api/health` | Service health and MongoDB connectivity status (`ok` / `degraded`) |
-| `GET` | `/api/dashboard` | Summary of total/active hosts, availability %, and latest metrics |
-| `GET` | `/api/hosts` | List all registered monitored hosts |
-| `POST` | `/api/hosts` | Register a host (`{"name": "...", "address": "..."}`) |
-| `DELETE` | `/api/hosts/<host_id>` | Remove a monitored host by MongoDB ID |
-| `GET` | `/api/metrics/latency` | Run ICMP latency check (`?host=<host>&count=4&timeout_ms=1000`) |
-| `GET` | `/api/metrics/packet-loss` | Run packet-loss check (`?host=<host>&count=4&timeout_ms=1000&warning_threshold=1&critical_threshold=3`) |
-| `POST` | `/api/throughput/test` | Run on-demand throughput test (`local` or `iperf3`) |
-| `GET` | `/api/availability` | Fetch the latest 100 host availability records |
-| `GET` | `/api/metrics/history` | Fetch time-series data (`?range=15m\|1h\|24h\|7d`) |
-| `GET` | `/api/network-health` | Compute and persist the weighted 0–100 network health score |
-| `GET` | `/api/alerts` | Fetch the latest 100 recorded alerts |
-| `GET` | `/api/reports/status` | Placeholder status endpoint (CSV export planned) |
-
-### Example `curl.exe` Commands
-
-```powershell
-# Health check
-curl.exe http://127.0.0.1:5000/api/health
-
-# Latency test
-curl.exe "http://127.0.0.1:5000/api/metrics/latency?host=8.8.8.8&count=4&timeout_ms=1000"
-
-# Packet-loss test
-curl.exe "http://127.0.0.1:5000/api/metrics/packet-loss?host=8.8.8.8&count=4&timeout_ms=1000"
-
-# Local TCP loopback throughput test
-curl.exe -X POST http://127.0.0.1:5000/api/throughput/test -H "Content-Type: application/json" -d "{\"mode\":\"local\",\"duration_seconds\":1}"
-
-# iPerf3 throughput test (requires iperf3.exe in PATH and a running server)
-curl.exe -X POST http://127.0.0.1:5000/api/throughput/test -H "Content-Type: application/json" -d "{\"mode\":\"iperf3\",\"server\":\"127.0.0.1\",\"duration_seconds\":5}"
-
-# Historical metrics & network health
-curl.exe "http://127.0.0.1:5000/api/metrics/history?range=1h"
-curl.exe http://127.0.0.1:5000/api/network-health
-```
+</details>
 
 ---
 
@@ -244,15 +290,29 @@ cd "project folder"
 python -m pytest -q
 ```
 
-> **Note:** Running `pytest` via `python -m pytest -q` ensures the project root is on `sys.path`. All unit tests pass standalone; `test_health_endpoint` expects a reachable MongoDB instance in order to return `"status": "ok"` instead of `"degraded"`.
+> [!NOTE]
+> Use `python -m pytest -q` so the project root is included on `sys.path`. All unit tests pass standalone; `test_health_endpoint` requires a reachable MongoDB instance to report `"status": "ok"` instead of `"degraded"`.
 
 ---
 
-## Platform Notes & Future Scope
+## Platform Notes & Roadmap
 
-- **Windows Utility Dependency:** `monitoring/latency.py` invokes `ping.exe` (`-n`, `-w`) and `monitoring/throughput.py` resolves `iperf3.exe` using `where.exe`. Running on Linux/macOS requires adapting those commands to POSIX `ping` (`-c`, `-W`) and `shutil.which`.
-- **Planned Extensions:**
-  - **CSV Report Export:** Implement downloadable CSV metric/alert exports in `services/report_service.py` and `routes/reports.py`.
-  - **Traceroute Integration:** Implement hop-by-hop path diagnostics in `monitoring/traceroute.py`.
-  - **Background Monitoring Worker:** Move periodic polling into `services/monitoring_service.py` so history accumulates even without an open browser tab.
-  - **Frontend Modularization:** Split `static/js/dashboard.js` across the reserved `alerts.js`, `charts.js`, and `hosts.js` files.
+- **Windows Utility Dependency:** `monitoring/latency.py` invokes `ping.exe` (`-n`, `-w`) and `monitoring/throughput.py` resolves `iperf3.exe` via `where.exe`. Linux/macOS support requires adapting those calls to POSIX `ping` (`-c`, `-W`) and `shutil.which`.
+- **Database Schema Note:** Persistent storage uses **MongoDB** (`database/db.py`); `database/schema.sql` is retained as the initial SQLite schema reference.
+- **Planned Enhancements:**
+  - **CSV Report Export** (`services/report_service.py`, `routes/reports.py`)
+  - **Traceroute Path Diagnostics** (`monitoring/traceroute.py`)
+  - **Background Polling Worker** (`services/monitoring_service.py`)
+  - **Frontend Modularization** (`static/js/alerts.js`, `charts.js`, `hosts.js`)
+
+---
+
+## Team & Guidance
+
+| Name | Roll Number | Role |
+| --- | --- | --- |
+| V G Shanmukhasai | `2520030341` | Team Member |
+| G Sushma Sree | `2520030098` | Team Member |
+| Siri Manasa | `2520030563` | Team Member |
+
+**Project Guide:** Dr. CH Anuradha, Assistant Professor, Department of Computer Science & Engineering
