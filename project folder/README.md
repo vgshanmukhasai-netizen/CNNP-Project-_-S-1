@@ -11,8 +11,8 @@ NetMonitor is a centralized, web-based network observability dashboard built wit
 
 | Name | Roll Number | Role |
 | --- | --- | --- |
-| Gutha Sushma Sree | `2520030098` | Team Member |
-| V.G Shanmukhasai | `2520030341` | Team Member |
+| V G Shanmukhasai | `2520030341` | Team Member |
+| G Sushma Sree | `2520030098` | Team Member |
 | Siri Manasa | `2520030563` | Team Member |
 
 **Project Guide:** Dr. CH Anuradha, Assistant Professor, Department of Computer Science & Engineering
