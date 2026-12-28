@@ -24,17 +24,6 @@
 
 ---
 
-## Repository Layout
-
-| Path | Description |
-| --- | --- |
-| [`project folder/`](./project%20folder/) | NetMonitor application source code, tests, and config |
-| `2520030098_Gutha Sushma Sree/` | Project abstract & member documentation |
-| `2520030341_V.G Shanmukhasai/` | Project abstract |
-| `2520030563_Siri Manasa/` | Project abstract & member documentation |
-
----
-
 ## Project Workflow
 
 ```mermaid
